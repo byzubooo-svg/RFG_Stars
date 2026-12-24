@@ -28,4 +28,6 @@ OGLE I and V; Gaia DR4 epoch photometry (G, BP, RP); ZTF DR24 (g, r, i) north of
 * RV Tauri stars are counted separately. They are a distinct class, mostly binaries with discs, and do not count toward the 30.
 
 ## Changes
-None.
+No rule or threshold has changed.
+
+* 2026-12-24, bug fix in the collector: the 19-digit Gaia source IDs were rounded, so most Gaia requests returned nothing. Gaia light curves were downloaded again for every candidate with the correct IDs (`gaia_pass2.py`); archive requests that had failed were retried. When this was found, a partial count for one fifth of the candidates (9 passing) had already been seen.

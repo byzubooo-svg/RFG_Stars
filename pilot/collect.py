@@ -19,19 +19,23 @@ def get(u, data=None, t=60, n=4):
 def tap(url, q): return pd.read_csv(io.BytesIO(get(url, urllib.parse.urlencode(dict(REQUEST="doQuery", LANG="ADQL", FORMAT="csv", QUERY=q)).encode())))
 
 
-def gaia(x):
-    q = tap("https://gea.esac.esa.int/tap-server/tap/sync", f"SELECT source_id,ra,dec,phot_g_mean_mag,ruwe FROM gaiadr4.gaia_source WHERE 1=CONTAINS(POINT('ICRS',ra,dec),CIRCLE('ICRS',{x.ra:.6f},{x.dec:.6f},{2.0/3600:.8f}))")
-    if not len(q): return None, {}
-    q["s"] = np.hypot((q.ra - x.ra) * np.cos(np.radians(x.dec)), q.dec - x.dec) * 3600; q = q.sort_values("s"); r = q.iloc[0]
-    m = dict(gaia_id=str(int(r.source_id)), gaia_sep=round(float(r.s), 2), gaia_n2as=len(q), G=float(r.phot_g_mean_mag), ruwe=float(r.ruwe))
-    b = get("https://gea.esac.esa.int/data-server/data?" + urllib.parse.urlencode(dict(RETRIEVAL_TYPE="EPOCH_PHOTOMETRY", ID=int(r.source_id), RELEASE="Gaia DR4", FORMAT="votable")), t=90)
-    if not b: return None, m
+def gaia_lc(sid):
+    b = get("https://gea.esac.esa.int/data-server/data?" + urllib.parse.urlencode(dict(RETRIEVAL_TYPE="EPOCH_PHOTOMETRY", ID=sid, RELEASE="Gaia DR4", FORMAT="votable")), t=90)
+    if not b: return None
     if b[:2] == b"PK": z = zipfile.ZipFile(io.BytesIO(b)); b = z.read(z.namelist()[0])
     t = next(votable(io.BytesIO(b), verify="ignore").iter_tables()).to_table(); P = []
     for k in ("g", "bp", "rp"):
         f, e, tt, mg = (np.ma.filled(np.ma.asarray(t[f"{k}_{c}"], float), np.nan) for c in ("flux", "flux_error", "obs_time", "mag"))
         P.append(pd.DataFrame(dict(survey="Gaia", band={"g": "G", "bp": "BP", "rp": "RP"}[k], t=tt, mag=mg, err=1.0857 * e / f)))
-    return pd.concat(P), m
+    return pd.concat(P)
+
+
+def gaia(x):
+    q = tap("https://gea.esac.esa.int/tap-server/tap/sync", f"SELECT source_id,ra,dec,phot_g_mean_mag,ruwe FROM gaiadr4.gaia_source WHERE 1=CONTAINS(POINT('ICRS',ra,dec),CIRCLE('ICRS',{x.ra:.6f},{x.dec:.6f},{2.0/3600:.8f}))")
+    if not len(q): return None, {}
+    q["s"] = np.hypot((q.ra - x.ra) * np.cos(np.radians(x.dec)), q.dec - x.dec) * 3600; q = q.sort_values("s"); r = q.iloc[0]; sid = str(q.source_id.iloc[0])  # a mixed row is cast to float, which corrupts 19-digit IDs
+    m = dict(gaia_id=sid, gaia_sep=round(float(r.s), 2), gaia_n2as=len(q), G=float(r.phot_g_mean_mag), ruwe=float(r.ruwe))
+    return gaia_lc(sid), m
 
 
 def ogle(x):

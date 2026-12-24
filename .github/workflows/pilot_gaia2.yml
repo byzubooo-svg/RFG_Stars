@@ -1,0 +1,44 @@
+name: Pilot Gaia second pass
+on:
+  workflow_dispatch:
+    inputs:
+      first_run: {description: "Run ID of the first collection", required: true}
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gaia:
+    name: gaia-${{ matrix.i }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy: {fail-fast: false, matrix: {i: [0, 1, 2, 3, 4]}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q numpy pandas pyarrow astropy
+      - run: python -u pilot/gaia_pass2.py --shard ${{ matrix.i }}/5
+      - uses: actions/upload-artifact@v4
+        with: {name: "gaia-${{ matrix.i }}", path: pilot/gaia2/, retention-days: 30}
+  count:
+    needs: gaia
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ inputs.first_run }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -q numpy pandas pyarrow astropy
+      - name: Wait for the first collection
+        run: until [ "$(gh run view "$RUN" --json status --jq .status)" = completed ]; do sleep 60; done
+      - uses: actions/download-artifact@v4
+        with: {pattern: "gaia-*", merge-multiple: true, path: pilot/gaia2}
+      - uses: actions/download-artifact@v4
+        with: {pattern: "lc-*", merge-multiple: true, path: pilot/lc, run-id: "${{ inputs.first_run }}", github-token: "${{ github.token }}"}
+      - run: python -u pilot/gaia_pass2.py --merge
+      - run: python -W ignore pilot/count.py | tee pilot/count.txt
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: PILOT_RESULT_V2, path: pilot/, retention-days: 90}
