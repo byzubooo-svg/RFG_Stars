@@ -1,0 +1,26 @@
+name: Independent check
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+jobs:
+  fit:
+    name: ${{ matrix.star }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        star: ["AFGL2688","IRAS04296+3429","IRAS05113+1347","IRAS05341+0852","IRAS07134+1005","IRAS19500-1709","IRAS22223+4327","IRAS22272+5435","IRAS23304+6147","IRASZ02229+6208"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -q -r requirements.txt
+      - run: python -u scripts/r6_independent.py "${{ matrix.star }}" 2500
+      - uses: actions/upload-artifact@v4
+        with: {name: "ind-${{ matrix.star }}", path: review/independent/, retention-days: 90}
