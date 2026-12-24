@@ -1,5 +1,5 @@
 """Final pass: take OGLE photometry from the catalogs' own bulk archives (hundreds of single-file requests were refused with 403)
-and retry the ZTF requests that timed out. Needs lc/ with log_all.csv from gaia_pass2.py --merge."""
+and retry the ZTF requests that timed out. Needs lc/ with log_all.csv from gaia_pass2.py --merge --no-retry."""
 import argparse, io, sys, tarfile, tempfile, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 import pandas as pd
@@ -43,5 +43,10 @@ if __name__ == "__main__":
         if P: pd.concat(P).to_parquet(f, index=False)
         elif f.exists(): f.unlink()
         return r
-    with ThreadPoolExecutor(2) as ex: M = pd.DataFrame(ex.map(fix, L.to_dict("records")))
+    M = []
+    with ThreadPoolExecutor(3) as ex:
+        for k, r in enumerate(ex.map(fix, L.to_dict("records")), 1):
+            M.append(r)
+            if k % 50 == 0: print(k, "/", len(L), flush=True)
+    M = pd.DataFrame(M)
     M.to_csv(OUT / "log_all.csv", index=False); show(M, ("Gaia", "OGLE", "ZTF"))

@@ -27,7 +27,7 @@ def one(m):
     except Exception as e: return m | dict(Gaia="ERROR " + repr(e)[:120])
 
 
-def merge():
+def merge(retry=True):
     C = pd.read_csv(H / "lists/candidates.csv").set_index("name", drop=False); N = pd.concat([pd.read_csv(f, dtype={"gaia_id": str}) for f in G2.glob("log_*.csv")]); fs = sorted(OUT.glob("log_*.csv"))
     L = pd.concat([pd.read_csv(f, dtype={"gaia_id": str}) for f in fs])[["name", "OGLE", "ZTF"]].merge(N, on="name", how="outer"); assert L.name.is_unique and len(L) == C.teff_ok.sum(), (len(L), C.teff_ok.sum())
 
@@ -35,7 +35,7 @@ def merge():
         r = L.loc[i].to_dict(); f = OUT / fn(r["name"]); P = []
         if f.exists(): d = pd.read_parquet(f); P.append(d[d.survey != "Gaia"])
         for s, g in (("OGLE", ogle), ("ZTF", ztf)):
-            if str(r[s]).startswith("ERROR"):
+            if retry and str(r[s]).startswith("ERROR"):
                 try: d = g(C.loc[r["name"]]); r[s] = "ok" if d is not None and len(d) else "none"; P += [clean(d)] if r[s] == "ok" else []
                 except Exception as e: r[s] = "ERROR " + repr(e)[:120]
         if (G2 / fn(r["name"])).exists(): P.append(pd.read_parquet(G2 / fn(r["name"])))
@@ -53,8 +53,8 @@ def show(M, K):
 
 
 if __name__ == "__main__":
-    a = argparse.ArgumentParser(); a.add_argument("--shard", default="0/1"); a.add_argument("--limit", type=int, default=0); a.add_argument("--merge", action="store_true"); a = a.parse_args()
-    if a.merge: merge()
+    a = argparse.ArgumentParser(); a.add_argument("--shard", default="0/1"); a.add_argument("--limit", type=int, default=0); a.add_argument("--merge", action="store_true"); a.add_argument("--no-retry", action="store_true"); a = a.parse_args()
+    if a.merge: merge(not a.no_retry)
     else:
         i, n = map(int, a.shard.split("/")); D = pd.read_csv(H / "lists/candidates.csv"); D = D[D.teff_ok].iloc[i::n]; D = D.iloc[:a.limit] if a.limit else D; t = time.time()
         M = [m for k in range(0, len(D), 20) for m in ids(D.iloc[k:k + 20])]; print("matched", sum("gaia_id" in m for m in M), "of", len(M), round(time.time() - t), "s"); R = []

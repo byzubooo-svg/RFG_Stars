@@ -2,6 +2,7 @@ name: Pilot final count
 on:
   workflow_dispatch:
     inputs:
+      first_run: {description: "Run ID of the first collection", required: true}
       second_run: {description: "Run ID of the Gaia second pass", required: true}
 permissions:
   contents: read
@@ -9,18 +10,18 @@ permissions:
 jobs:
   finish:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
-    env: {GH_TOKEN: "${{ github.token }}", RUN: "${{ inputs.second_run }}"}
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
       - run: pip install -q numpy pandas pyarrow astropy
-      - name: Wait for the second pass
-        run: until [ "$(gh run view "$RUN" --json status --jq .status)" = completed ]; do sleep 60; done
       - uses: actions/download-artifact@v4
-        with: {name: PILOT_RESULT_V2, path: prev, run-id: "${{ inputs.second_run }}", github-token: "${{ github.token }}"}
-      - run: mkdir -p pilot/lc && cp prev/lc/* pilot/lc/ && python -u pilot/finish.py
+        with: {pattern: "lc-*", merge-multiple: true, path: pilot/lc, run-id: "${{ inputs.first_run }}", github-token: "${{ github.token }}"}
+      - uses: actions/download-artifact@v4
+        with: {pattern: "gaia-*", merge-multiple: true, path: pilot/gaia2, run-id: "${{ inputs.second_run }}", github-token: "${{ github.token }}"}
+      - run: python -u pilot/gaia_pass2.py --merge --no-retry
+      - run: python -u pilot/finish.py
       - run: python -W ignore pilot/count.py | tee pilot/count.txt
         shell: bash
       - uses: actions/upload-artifact@v4
