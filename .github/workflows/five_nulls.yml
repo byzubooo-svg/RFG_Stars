@@ -1,0 +1,33 @@
+name: Five stars, two-component noise
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+env:
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+jobs:
+  fit:
+    name: ${{ matrix.star }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        star: ["IRAS01259+6823", "IRAS06530-0213", "IRAS18075-0924", "IRAS19207+2023", "IRAS19589+4020"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -q -r requirements.txt
+      - run: python -u scripts/r4_five.py red2 "${{ matrix.star }}"
+      - uses: actions/download-artifact@v4
+        if: matrix.star == 'IRAS19207+2023'
+        with: {name: "part-free-IRAS19207+2023", path: prev, run-id: "51575573848", github-token: "${{ github.token }}"}
+      - if: matrix.star == 'IRAS19207+2023'
+        run: cp prev/posteriors/*_M2.npz results/revision_r2/posteriors/ && python -u scripts/r4_five.py tail "${{ matrix.star }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "null-${{ matrix.star }}", path: results/revision_r4/, retention-days: 90}

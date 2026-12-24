@@ -2,7 +2,7 @@
 """Fit the five stars missed by the original ZTF query (plan and rules: five/PLAN.md).
 
   python scripts/r4_five.py prepare <dir with pilot light curves>
-  python scripts/r4_five.py primary|rn|free|chaos <star>      python scripts/r4_five.py pop <dir with the paper's posteriors>
+  python scripts/r4_five.py primary|rn|free|chaos|red2|tail <star>      python scripts/r4_five.py pop <dir with the paper's posteriors>
 """
 import json, os, shutil, sys, time, warnings
 for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"): os.environ.setdefault(_v, "1")
@@ -58,6 +58,35 @@ def _free(a):
     POST.mkdir(parents=True, exist_ok=True); np.savez_compressed(POST / f"real_{s}_{m}.npz", secs=time.time() - t0, **r); return s, m, r["lnz"], r["ess"], r["hit"], round(time.time() - t0)
 
 
+def _red2(a):
+    """Two-component red noise with no oscillation: the fair null for oscillator plus red noise (added after the first results)."""
+    import v38_models as V, v39_rn_models as R, r2_fits as F
+    s, m = a; lc, _ = series(s); g = V.CFG; nb = lc["n_bands"]; lo, hi = g["sigma_bounds"]; top = max(lc["baseline"], 100.0); n, dz = (40, 5.) if FAST else (350, 0.1); rng = np.random.default_rng([43, *map(ord, s + m)]); t0 = time.time()
+    if m == "2OU": r = V.fit_m4_2ou(lc, n, dz, 5_000_000, rng); z, ess, hit, md = r["lnz"], r["ess"], r["hit_maxcall"], [r[k] for k in ("sig1_50", "rho1_50", "sig2_50", "rho2_50")]
+    else:
+        second = {"M4M4": lambda a, b: F.terms.Matern32Term(sigma=a, rho=b), "M4M52": F.mat52}[m]
+
+        def pt(u):
+            x = np.empty_like(u); x[0], x[2] = R._logu(u[0], lo, hi), R._logu(u[2], lo, hi)
+            v = V.ordered_pair_transform(u[1], u[3]) if m == "M4M4" else (u[1], u[3])
+            x[1], x[3] = R._logu(v[0], 1.0, top), R._logu(v[1], 1.0, top); V._band_prior(u, x, 4, nb); return x
+
+        @R._safe
+        def ll(x):
+            j, sb = V._unpack(x, 4, nb); return R.gp_linear_loglike(F.terms.Matern32Term(sigma=x[0], rho=x[1]) + second(x[2], x[3]), lc["t"], lc["y"], lc["err"], lc["b_idx"], nb, j, sb)
+        _, eq, ess, z, _, _, hit = R._run(ll, pt, 4 + 2 * nb - 1, n, dz, 5_000_000, rng); md = np.median(eq[:, :4], 0).tolist()
+    (OUT / "red2").mkdir(parents=True, exist_ok=True); (OUT / "red2" / f"{s}_{m}.json").write_text(json.dumps(dict(star=s, model=m, lnz=float(z), ess=float(ess), hit=bool(hit), median=md, secs=time.time() - t0), indent=1)); return s, m, float(z), md
+
+
+def tail(s):
+    """Fraction of R Sct-like and Roessler signals on this cadence that look as linear as the data."""
+    import r2_fits as F, r2_chaos as X
+    F.real_lc = lambda c: series(c)[0]; rng = np.random.default_rng(5); t, y, e, p = X.star_series(s); t, y, e = X.bin_series(t, y, e, p / 16); th, _ = X.fit_sho(t, y, e, p); T = X.statistic(t, y, e, th)[0]; r = dict(star=s, T=float(T))
+    for k in ("rsct", "roessler"):
+        v = [X.statistic(*a, X.fit_sho(*a, th[1])[0])[0] for a in (X.chaotic(k, t, e, th, rng) for _ in range(6 if FAST else 400))]; v = np.array(v); v = v[np.isfinite(v)]; r[k] = dict(n=len(v), frac_le=float((v <= T).mean()))
+    (OUT / "chaos").mkdir(parents=True, exist_ok=True); (OUT / "chaos" / f"{s}_tail.json").write_text(json.dumps(r, indent=1)); print(r)
+
+
 def pool(f, s, ms):
     with ProcessPoolExecutor(2 if FAST else 4) as ex:
         for r in ex.map(f, [(s, m) for m in ms]): print(r, flush=True)
@@ -82,4 +111,4 @@ def pop(src):
 
 if __name__ == "__main__":
     a, b = sys.argv[1:3]
-    {"prepare": prepare, "primary": primary, "rn": lambda s: pool(_rn, s, ("M1RN", "M2RN", "M1H")), "free": lambda s: pool(_free, s, ("M2", "M4", "M52", "M2RN")), "chaos": chaos, "pop": pop}[a](b)
+    {"prepare": prepare, "primary": primary, "rn": lambda s: pool(_rn, s, ("M1RN", "M2RN", "M1H")), "free": lambda s: pool(_free, s, ("M2", "M4", "M52", "M2RN")), "chaos": chaos, "red2": lambda s: pool(_red2, s, ("2OU", "M4M4", "M4M52")), "tail": tail, "pop": pop}[a](b)

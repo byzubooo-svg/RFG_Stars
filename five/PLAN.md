@@ -19,3 +19,6 @@ ZTF DR24, `catflags == 0`, the object with most epochs in each band within 3 arc
 * The population model is run for (a) the nine shells of the paper and (b) the nine plus all five. Both are reported. (b) needs no variability cut: a star without signal has a broad Q posterior and carries little weight.
 * A secondary run (c) uses the nine plus the three stars that vary by eye. It is labelled as such.
 * If the typical Q in (b) falls outside the 68% interval of (a), the abstract says that the result depends on the sample.
+
+## Added after the first results (2026-12-24)
+IRAS 06530-0213 is fitted poorly by M2 alone but strongly prefers M2RN (71 d oscillation plus red noise) over every single-kernel model. A single red-noise kernel is not a fair null for a two-component model, so all five stars are also fitted with two red-noise components and no oscillation: two Ornstein-Uhlenbeck, two Matern-3/2, and Matern-3/2 plus Matern-5/2. The star is called an oscillator with red noise only if M2RN beats the best of these by 5. For stars with an oscillation, the share of chaotic control signals that look as linear as the data is also computed.
