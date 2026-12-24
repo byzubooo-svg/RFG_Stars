@@ -31,3 +31,4 @@ OGLE I and V; Gaia DR4 epoch photometry (G, BP, RP); ZTF DR24 (g, r, i) north of
 No rule or threshold has changed.
 
 * 2026-12-24, bug fix in the collector: the 19-digit Gaia source IDs were rounded, so most Gaia requests returned nothing. Gaia light curves were downloaded again for every candidate with the correct IDs (`gaia_pass2.py`); archive requests that had failed were retried. When this was found, a partial count for one fifth of the candidates (9 passing) had already been seen.
+* 2026-12-24, download fix: OGLE refused single-file requests from three of the five collection jobs, so OGLE photometry for every candidate is taken from the catalogs' own bulk archives (`finish.py`), and ZTF requests that timed out are retried. The first run's count (16) misses these data and is not used.
