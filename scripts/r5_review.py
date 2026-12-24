@@ -147,6 +147,10 @@ def draw(gp_kernel, t, rng):
     gp = celerite2.GaussianProcess(gp_kernel, mean=0.0); gp.compute(t, diag=np.full(len(t), 1e-10)); return np.asarray(gp.dot_tril(rng.normal(size=len(t)))).ravel()
 
 
+def draw52(sr, rho, t, rng):   # exact Matern-5/2 covariance; the 3-pole form cannot be factorized without measurement noise
+    r = np.sqrt(5) * np.abs(t[:, None] - t[None]) / rho; return sr * (np.linalg.cholesky((1 + r + r * r / 3) * np.exp(-r) + 1e-8 * np.eye(len(t))) @ rng.normal(size=len(t)))
+
+
 def sim(s, kind, k):
     lc = lc_of(s); rng = np.random.default_rng([52, F.VALPO.index(s), kind == "coh", k]); lu = lambda a, b: math.exp(rng.uniform(math.log(a), math.log(b)))
     o = np.argsort(lc["t"], kind="stable"); lc = dict(lc, **{q: np.asarray(lc[q])[o] for q in ("t", "y", "err", "b_idx")}); t = lc["t"].astype(float); dt = t - 0.5 * (t[0] + t[-1])
@@ -156,7 +160,7 @@ def sim(s, kind, k):
         f = A * np.cos(2 * np.pi * dt / P + h[0]) + a2 * np.cos(2 * np.pi * dt / P2 + h[1]); tr |= dict(P2=P2, A1=A, A2=a2, srn=sr, rho=rho, noise=nk)
     else:
         sg = lu(.02, .12); Q = lu(1, 8); sr = sg * lu(.25, 1) if (k // 2) % 2 == 0 else 0.0; f = draw(terms.SHOTerm(sigma=sg, rho=P, Q=Q), t, rng); tr |= dict(sigma=sg, Q=Q, srn=sr, rho=rho, noise=nk)
-    if sr > 0: f = f + draw(terms.Matern32Term(sigma=sr, rho=rho) if nk == "M32" else F.mat52(sr, rho), t, rng)
+    if sr > 0: f = f + (draw(terms.Matern32Term(sigma=sr, rho=rho), t, rng) if nk == "M32" else draw52(sr, rho, t, rng))
     sb = np.ones(lc["n_bands"]); sb[1:] = .78; return dict(lc, y=sb[lc["b_idx"]] * f + rng.normal(0, np.hypot(lc["err"], .015))), tr
 
 

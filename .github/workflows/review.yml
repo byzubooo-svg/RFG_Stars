@@ -1,6 +1,8 @@
 name: External review tests
 on:
   workflow_dispatch:
+    inputs:
+      only: {description: "run only jobs starting with this word", default: ""}
 permissions:
   contents: read
 env:
@@ -26,6 +28,7 @@ jobs:
           big = {"IRAS04296+3429","IRAS22223+4327","IRAS22272+5435","IRAS19500-1709"}
           J = [f"real {s}" for s in M + F] + [f"nospline {s}" for s in ("IRAS19500-1709","IRAS05113+1347")] + [f"calib {s} {k}/{3 if s in big else 1}" for s in V for k in range(3 if s in big else 1)]
           J += ["quadall"] + [f"drift {s}" for s in M] + [f"driftcal {k}/8" for k in range(8)]
+          J = [j for j in J if j.startswith("${{ inputs.only }}")]
           print("jobs=" + json.dumps([dict(cmd=j, name=j.replace(" ", "-").replace("/", "of")) for j in J]))
           P
   run:

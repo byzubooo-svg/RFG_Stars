@@ -29,3 +29,6 @@ The drifting oscillator is refitted with a uniform prior of +-6 d/yr instead of 
 
 ## E. Nonlinearity test with fewer terms
 The test is repeated with the three quadratic terms only, because ten regression coefficients are many for the light curves with few forecasts. Same null and controls.
+
+## Changes
+* 2026-12-24, bug fix: half of the simulations in B (those with Matern-5/2 noise) crashed because the approximate form of that kernel cannot be simulated without measurement noise. They are now drawn from the exact covariance and all of B is run again. Seven simulations of one star had been seen.
