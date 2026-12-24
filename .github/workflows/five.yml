@@ -1,0 +1,41 @@
+name: Five missed stars
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+  PYTHONHASHSEED: "0"
+jobs:
+  fit:
+    name: ${{ matrix.part }} ${{ matrix.star }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        star: ["IRAS01259+6823", "IRAS06530-0213", "IRAS18075-0924", "IRAS19207+2023", "IRAS19589+4020"]
+        part: [primary, rn, free]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -q -r requirements.txt
+      - run: python -u scripts/r4_five.py ${{ matrix.part }} "${{ matrix.star }}"
+      - if: matrix.part == 'free'
+        run: python -u scripts/r4_five.py chaos "${{ matrix.star }}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "part-${{ matrix.part }}-${{ matrix.star }}", path: results/revision_r4/, retention-days: 30}
+  collect:
+    needs: fit
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: "part-*", merge-multiple: true, path: r4}
+      - run: find r4 -type f | sort
+      - uses: actions/upload-artifact@v4
+        with: {name: FIVE_RESULTS, path: r4/, retention-days: 90}
