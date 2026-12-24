@@ -1,0 +1,66 @@
+name: External review tests
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+  PYTHONHASHSEED: "0"
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {jobs: "${{ steps.x.outputs.jobs }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -q -r requirements.txt && python scripts/r5_review.py check
+      - id: x
+        run: |
+          python - <<'P' >> "$GITHUB_OUTPUT"
+          import json
+          V = ["AFGL2688","IRAS04296+3429","IRAS05113+1347","IRAS05341+0852","IRAS07134+1005","IRAS19500-1709","IRAS22223+4327","IRAS22272+5435","IRAS23304+6147","IRASZ02229+6208"]
+          M = V + ["IRAS20000+3239","IRAS21289+5815"]; F = ["IRAS01259+6823","IRAS06530-0213","IRAS18075-0924","IRAS19207+2023","IRAS19589+4020"]
+          big = {"IRAS04296+3429","IRAS22223+4327","IRAS22272+5435","IRAS19500-1709"}
+          J = [f"real {s}" for s in M + F] + [f"nospline {s}" for s in ("IRAS19500-1709","IRAS05113+1347")] + [f"calib {s} {k}/{3 if s in big else 1}" for s in V for k in range(3 if s in big else 1)]
+          J += ["quadall"] + [f"drift {s}" for s in M] + [f"driftcal {k}/8" for k in range(8)]
+          print("jobs=" + json.dumps([dict(cmd=j, name=j.replace(" ", "-").replace("/", "of")) for j in J]))
+          P
+  run:
+    needs: plan
+    name: ${{ matrix.j.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        j: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -q -r requirements.txt
+      - run: |
+          mkdir -p results/revision_r2/posteriors && cp -n results/revision_r4/posteriors/*_M2.npz results/revision_r2/posteriors/ || true
+          if [ "${{ matrix.j.cmd }}" = "quadall" ]; then
+            python scripts/r5_review.py quadprep
+            python - <<'P' | xargs -P 4 -I{} python -u scripts/r5_review.py quad {}
+          print("\n".join("AFGL2688 IRAS04296+3429 IRAS05113+1347 IRAS07134+1005 IRAS19500-1709 IRAS22223+4327 IRAS22272+5435 IRAS23304+6147 IRASZ02229+6208 IRAS20000+3239 IRAS21289+5815 IRAS01259+6823 IRAS06530-0213 IRAS18075-0924 IRAS19207+2023 IRAS19589+4020 RSCT".split()))
+          P
+          else python -u scripts/r5_review.py ${{ matrix.j.cmd }}; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "part-${{ matrix.j.name }}", path: results/revision_r5/, retention-days: 30}
+  collect:
+    needs: run
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: "part-*", merge-multiple: true, path: r5}
+      - run: find r5 -type f | wc -l
+      - uses: actions/upload-artifact@v4
+        with: {name: REVIEW_RESULTS, path: r5/, retention-days: 90}
