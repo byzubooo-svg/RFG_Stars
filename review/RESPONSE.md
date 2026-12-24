@@ -13,7 +13,21 @@
 | Plot Q against cycles | Done | Fig. 3b. |
 | IRAS 04296+3429 inconsistent | Correct | One value everywhere in the main text: P = 71.9 d, Q = 9.0, unresolved. |
 | 16.96 or 7.54 yr | Correct, 7.54 yr | Table A3 note corrected. |
-| Two repositories | Correct | All scripts, plans, results, and workflows are now in this repository. A new release and Zenodo version must be made by the author; the paper cites the present locations until then. |
+| Two repositories | Correct | All scripts, plans, results, and workflows are now in github.com/zabdax/postagb-pulsation. A new release and Zenodo version must still be made by the author. |
 | AI disclosure | Partly followed | Reworded. It does not claim that the author checked every reference and every result personally, because only the author can state that. |
 
 Also found while checking: five references had wrong titles or DOIs (Hrivnak 2020, 2022, 2024; Kamath 2022; Lombard & Koen 1993). Corrected against Crossref.
+
+## Second check of citations and results
+Statements attributed to cited papers were compared with the abstracts, and with the full text where one could be opened (Hrivnak 2010, 2020, 2022; Kamath 2022; Miller Bertolami 2016; Fadeyev 2019; Bedding 2005; Christensen-Dalsgaard 2001; Cunha 2020; Buchler 1996; Ueta 2006, 2013). Corrected:
+* The coherence of these stars does **not** resemble that of L2 Pup, whose mode lifetime is about 12 cycles (Bedding 2005).
+* Cunha 2020 class L2 Pup as mainly coherently driven; Bedding 2005 dispute the energy argument of Buchler 2004. Both are now stated.
+* Buchler 1996 excluded linear stochastic processes for R Sct; our result supports that.
+* Three of the five additional stars had published periods (Hrivnak 2020, 2022), which are now cited and compared.
+* Our periods differ from Hrivnak 2022 in three shells; this is now stated.
+* The predicted drift rates are quoted for three initial masses, not one.
+* The statement attributed to Fadeyev 2019 about the thermal timescale was not in the paper and is removed.
+
+Only the abstract was available for Van Winckel 2003, Koenig 1999, Lombard & Koen 1993, Foster 1996, Buchler 2004, Plachy 2018, Kluska 2022, Szczerba 2007, Lindegren 2021, Breger 2002, and Hrivnak 2015 and 2024. No text was available for Eddington & Plakidis 1929 and Kass & Raftery 1995. Software and survey papers were checked for bibliographic details only.
+
+The main fits were repeated with a second program that shares no code with the first (`scripts/r6_independent.py`, `results/summary_main/independent_check.csv`), and the population model, error rates, coverage, correlation, and multiple-test corrections were recomputed separately.
