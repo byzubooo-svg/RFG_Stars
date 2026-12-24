@@ -104,7 +104,11 @@ def pop(src):
     d = OUT / "_all"; d.mkdir(parents=True, exist_ok=True)
     for f in [*Path(src).glob("real_*.npz"), *POST.glob("real_*.npz")]: shutil.copy(f, d / f.name)
     V9 = [c for c in F.VALPO if c != "AFGL2688"]; A = list(META); S3 = A[1:4]; res = {}
+    # an oscillator plus red noise has two components, so for the five stars its null averages the two single and three two-component noise models
+    z5 = {s: [float(np.load(POST / f"real_{s}_{m}.npz")["lnz"]) for m in ("M4", "M52")] + [json.loads((OUT / "red2" / f"{s}_{m}.json").read_text())["lnz"] for m in ("2OU", "M4M4", "M4M52")] for s in A}
+    red5 = {s: float(np.logaddexp.reduce(v) - np.log(len(v))) for s, v in z5.items()}; load0 = H.load
     for n, st, kw in (("a_nine", V9, {}), ("b_nine_plus_five", V9 + A, {}), ("c_nine_plus_three", V9 + S3, {}), ("a_nine_rn", V9, dict(osc="M2RN")), ("b_nine_plus_five_rn", V9 + A, dict(osc="M2RN")), ("c_nine_plus_three_rn", V9 + S3, dict(osc="M2RN")), ("five_only", A, {})):
+        H.load = (lambda dd, tag, c, m, o=load0: dict(lnz=red5[c]) if m in ("M4", "M52") and c in red5 else o(dd, tag, c, m)) if n.endswith("_rn") else load0
         r, _ = H.infer(st, d, "real", **kw); res[n] = r; print(f"{n:22s} Q {r['median_Q']} s {r['scatter_lnQ']} f {r['f_osc']}")
     print(json.dumps({k: res["b_nine_plus_five"][k] for k in ("P_osc", "Q_shrunk", "dlnZ_osc_red", "min_ess")}, indent=1)); (OUT / "population.json").write_text(json.dumps(res, indent=1)); shutil.rmtree(d)
 

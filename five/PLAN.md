@@ -22,3 +22,6 @@ ZTF DR24, `catflags == 0`, the object with most epochs in each band within 3 arc
 
 ## Added after the first results (2026-12-24)
 IRAS 06530-0213 is fitted poorly by M2 alone but strongly prefers M2RN (71 d oscillation plus red noise) over every single-kernel model. A single red-noise kernel is not a fair null for a two-component model, so all five stars are also fitted with two red-noise components and no oscillation: two Ornstein-Uhlenbeck, two Matern-3/2, and Matern-3/2 plus Matern-5/2. The star is called an oscillator with red noise only if M2RN beats the best of these by 5. For stars with an oscillation, the share of chaotic control signals that look as linear as the data is also computed.
+
+Population runs with red noise (`_rn`) average the null of the five stars over the two single and three two-component noise models.
+All fits are in `five/results/`.
