@@ -77,14 +77,14 @@ def core(C, t, y, e2, b, nb, jit, sb, X, Xt, pv):
     return out
 
 
-# a model is a string of parts: o = oscillator, c = coherent doublet, 3 = Matern-3/2, 5 = Matern-5/2, u = Ornstein-Uhlenbeck, t = cubic trend, d = drift
-SIZE = dict(o=3, c=2, u=2, t=0, d=1) | {"3": 2, "5": 2}
+# a model is a string of parts: o = oscillator, c = coherent doublet, s = single sinusoid, 3 = Matern-3/2, 5 = Matern-5/2, u = Ornstein-Uhlenbeck, t = cubic trend, d = drift
+SIZE = dict(o=3, c=2, s=1, u=2, t=0, d=1) | {"3": 2, "5": 2}
 
 
 def fit(lc, m, nlive, dlogz, maxcall, rng, plim=6.0):
     o = np.argsort(lc["t"], kind="stable"); t, y, e2, b = (np.asarray(lc[k])[o] for k in ("t", "y", "err", "b_idx")); t = t.astype(float); y = y.astype(float); e2 = e2.astype(float) ** 2; b = b.astype(np.int64); nb = int(lc["n_bands"])
     n = sum(SIZE[c] for c in m); rhi = max(lc["baseline"], 100.0); dt = t - 0.5 * (t[0] + t[-1]); same = [k for k in ("33", "uu") if k in m]
-    ne = 4 * ("c" in m) + 3 * ("t" in m); X = np.zeros((len(t), ne)); Xt = np.zeros(ne, bool); ex = [0.25] * 4 * ("c" in m) + [0.20] * 3 * ("t" in m); pv = np.array([0.5] * nb + ex) ** 2
+    nc = 4 * ("c" in m) + 2 * ("s" in m); ne = nc + 3 * ("t" in m); X = np.zeros((len(t), ne)); Xt = np.zeros(ne, bool); ex = [0.25] * nc + [0.20] * 3 * ("t" in m); pv = np.array([0.5] * nb + ex) ** 2
     if "t" in m: x = dt / (0.5 * lc["baseline"]); X[:, -3:] = np.c_[x, x ** 2, x ** 3]; Xt[-3:] = True
 
     def pt(u):
@@ -92,6 +92,7 @@ def fit(lc, m, nlive, dlogz, maxcall, rng, plim=6.0):
         for c in m:
             if c == "o": x[i], x[i + 1], x[i + 2] = R._logu(u[i], SLO, SHI), R._logu(u[i + 1], PLO, PHI), F.kappa_ppf(u[i + 2])
             elif c == "c": x[i], x[i + 1] = R._logu(u[i], PLO, PHI), R._logu(u[i + 1], PLO, PHI)
+            elif c == "s": x[i] = R._logu(u[i], PLO, PHI)
             elif c == "d": x[i] = plim * (2 * u[i] - 1)
             elif c in "35u": x[i], x[i + 1] = R._logu(u[i], SLO, SHI), R._logu(u[i + 1], 1.0, rhi); r.append(i + 1)
             i += SIZE[c]
@@ -107,6 +108,7 @@ def fit(lc, m, nlive, dlogz, maxcall, rng, plim=6.0):
             elif c == "5": C += [*G.coeffs("M52", p)]
             elif c == "u": C.append(np.array([p[0] ** 2, 0.0, 1 / p[1], 0.0, 0.0]))
             elif c == "c": XX = X.copy(); XX[:, :4] = R.doublet_cols(t, p[0], p[1])
+            elif c == "s": XX = X.copy(); XX[:, 0] = np.cos(2 * np.pi * dt / p[0]); XX[:, 1] = np.sin(2 * np.pi * dt / p[0])
             elif c == "d":
                 tt = dt - 0.5 * (p[0] / 365.25) / P0 * dt * dt
                 if np.any(np.diff(tt) < 0): return -1e30

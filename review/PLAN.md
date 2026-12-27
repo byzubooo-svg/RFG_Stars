@@ -66,3 +66,9 @@ A single damped oscillator plus white noise is no longer the best oscillator mod
 With the corrected errors the shells need a fast noise component (correlation time of days) next to the oscillation. Tests C and D did not contain one.
 * C, without the spline: slow variation, oscillation, and fast noise together. Oscillator with two Matern terms (3/2 + 3/2, 3/2 + 5/2, 3/2 + 3/2 + cubic trend) against three-component noise (three Matern-3/2; two Matern-3/2 and one Matern-5/2; two and three Matern-3/2 with a cubic trend). Verdict as before: the oscillation survives if the best oscillator model wins by at least 5 over the best noise model of any size.
 * D, drift: the drifting oscillator with a Matern-3/2 term, for the ten shells, and on the 300 simulated light curves, to which fast noise (0.010 mag, 2 d) is added.
+
+## L. One coherent mode, and two noise components on both sides (written before these fits, 2026-12-27)
+Asked for by a reviewer. (1) A single coherent sinusoid with red noise was never fitted, although it is the limit of the oscillator for large Q. (2) Three shells need noise with a correlation time of 1-3 d. The doublet had only one noise term, which must describe either this noise or slower variability.
+* Models, periods free, same sampler settings as the main fits: single sinusoid with one or two noise terms (s3, s5, s33, s35), doublet with two noise terms (c33, c35), oscillator with two noise terms (o33, o35). Ten Valparaiso shells; every fit is run twice.
+* D_all = best coherent model of any kind (these, and the earlier c3, c5, CA, CH, C3) minus best oscillator model of any kind (o, o3, o5, o33, o35).
+* A shell keeps the verdict "beating rejected" only if D_all <= -5. The result is reported for all ten shells whatever it is, and the headline changes if a shell fails.
