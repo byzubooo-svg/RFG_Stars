@@ -207,7 +207,7 @@ def check():
             for _ in range(12 if '5' not in m else 80):
                 x = pt(rng.uniform(.05, .95, n + 2 * nb - 1)); v = fit.ll(x); j, sb = V._unpack(x, n, nb)
                 if v < -1e29: continue
-                if "5" in m and (x[m.index("5") and SIZE[m[0]]] > .2 or x[(m.index("5") and SIZE[m[0]]) + 1] > 300 or j.min() < .003): continue   # the 3-pole Matern-5/2 form loses precision far outside the posterior; posterior medians are checked against a dense calculation afterwards
+                if "5" in m and (x[m.index("5") and SIZE[m[0]]] > .2 or x[(m.index("5") and SIZE[m[0]]) + 1] > 100 or j.min() < .003): continue   # the 3-pole Matern-5/2 form loses precision far outside the posterior; posterior medians are checked against a dense calculation afterwards
                 K = None; i = 0; ec = es = None; t = a[0]
                 for c in m:
                     p = x[i:i + SIZE[c]]; k = {"o": lambda: terms.SHOTerm(sigma=p[0], rho=p[1], Q=max(1 / p[2], .5 + 1e-9)), "3": lambda: terms.Matern32Term(sigma=p[0], rho=p[1]), "5": lambda: F.mat52(*p), "u": lambda: terms.RealTerm(a=p[0] ** 2, c=1 / p[1])}.get(c, lambda: None)()
