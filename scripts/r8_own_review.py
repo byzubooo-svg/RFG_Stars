@@ -75,6 +75,28 @@ def adequacy(s, nsim=500):
     p = OUT / "adequacy"; p.mkdir(parents=True, exist_ok=True); (p / f"{s}.json").write_text(json.dumps(out, indent=1)); print(s, m, [(a, round(r, 3), round(l, 3), round(h, 3)) for a, r, l, h in zip(out["names"], real, out["sim_lo"], out["sim_hi"])])
 
 
+def _clip(a):
+    s, m, rep, n = a; t0 = time.time(); lc = clipped(s)[0]; r = X.summ(m, X.fit(lc, m, *X.SET, np.random.default_rng([85, rep, *map(ord, s + m)]))) | dict(star=s, rep=rep, removed=n, secs=time.time() - t0)
+    p = OUT / "clip"; p.mkdir(parents=True, exist_ok=True); (p / f"{s}_{m}_{rep}.json").write_text(json.dumps(r)); return s, m, rep, round(r["lnz"], 1), round(r["secs"])
+
+
+def clipped(s, cut=4.5):
+    """Remove points with large forecast errors under a two-component noise model (no oscillation)."""
+    from scipy.linalg import solve_triangular
+    lc = X.lc_of(s); t, y, e, b, nb = prep(lc); f = OUT / f"_noise_{s}.npy"
+    if f.exists(): x = np.load(f)
+    else: r = X.fit(lc, "33", 250, .3, 10 ** 7, np.random.default_rng(86)); x = np.median(r["eq"], 0); OUT.mkdir(parents=True, exist_ok=True); np.save(f, x)
+    from scipy.optimize import minimize
+    X.fit(lc, "33", 0, 0, 0, None); ll = X.fit.ll; g = lambda q: -ll(np.r_[x, np.exp(q[:nb]), q[nb:]]) if np.all((q[:nb] > math.log(1e-3)) & (q[:nb] < math.log(.2))) and np.all((q[nb:] > .3) & (q[nb:] < 1.5)) else 1e10
+    q = minimize(g, np.r_[np.full(nb, math.log(.01)), np.full(nb - 1, .8)], method="Nelder-Mead", options=dict(maxiter=1500, xatol=1e-3, fatol=1e-2)).x; sb = np.r_[1., q[nb:]][b]; v = (e * e + np.exp(q[:nb])[b] ** 2) / sb ** 2
+    k = terms.Matern32Term(sigma=x[0], rho=x[1]) + terms.Matern32Term(sigma=x[2], rho=x[3]); keep = np.ones(len(t), bool)
+    for _ in range(5):
+        C = np.linalg.cholesky(np.asarray(k.get_value(t[keep][:, None] - t[keep][None])) + np.diag(v[keep])); w = (y / sb)[keep]; B = np.zeros((keep.sum(), nb)); B[np.arange(keep.sum()), b[keep]] = 1 / sb[keep]; W = solve_triangular(C, np.c_[w, B], lower=True); c = np.linalg.lstsq(W[:, 1:], W[:, 0], rcond=None)[0]; z = W[:, 0] - W[:, 1:] @ c; bad = np.abs(z) > cut
+        if not bad.any(): break
+        keep[np.where(keep)[0][bad]] = False
+    return dict(lc, t=t[keep], y=y[keep], err=e[keep], b_idx=b[keep]), int((~keep).sum())
+
+
 def check():
     s = "IRAS23304+6147"; lc = X.lc_of(s); t, y, e, b, nb = prep(lc); rng = np.random.default_rng(0)
     for m in NP:
@@ -88,4 +110,5 @@ if __name__ == "__main__":
     if p == "check": check()
     elif p == "rich": X.pool(_rich, [(a, m, r) for m in NP for r in (0, 1)])
     elif p == "hidden": X.pool(_hidden, [(a, k) for k in range(20)])
+    elif p == "clip": n = clipped(a)[1]; print(a, "removed", n, flush=True); X.pool(_clip, [(a, m, r, n) for m, k in (("c3", 2), ("o", 1), ("o3", 1), ("o5", 1), ("3", 1), ("5", 1), ("uu", 1), ("33", 1), ("35", 1)) for r in range(k)])
     else: adequacy(a)

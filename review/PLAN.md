@@ -55,3 +55,9 @@ Found while preparing H: the archived tables give no error for single measuremen
 * The assigned error becomes 0.005 mag, the lower end of the quoted range. The fitted jitter (0.001-0.2 mag per band) can raise it.
 * The complete current analysis is repeated for the ten Valparaiso shells: free-period fits, simulations (A, B), fits without the spline (C), drift (D), population model with its 40 simulated populations, nonlinearity test (both versions), second program, and F to H. In the simulations the added jitter is 0.006 mag, so the total is close to the real noise.
 * **The corrected errors replace the old ones as the main analysis whatever the outcome.** Every change of class or verdict is reported. The old values are kept in the repository.
+
+## J. Outliers (added after H had been seen, 2026-12-27)
+With the corrected errors the variance and correlation of the forecast errors are as expected, but four stars have heavy tails. Points whose standardized forecast error exceeds 4.5 are removed, using a model without an oscillation (two Matern-3/2 terms) so that the choice does not favor the oscillator, and the main fits are repeated for the seven shells in which beating is rejected.
+
+## Class definition with the corrected errors (written after the results of I had been seen)
+A single damped oscillator plus white noise is no longer the best oscillator model for most stars: they need a second, faster component. Comparing that single oscillator with two-component noise would set one component against two. Classes therefore compare the best oscillator model (alone, or with Matern-3/2 or Matern-5/2 noise) with the best of the six noise models: Oscillator if the difference is at least 5, Noise if at most -5, Undecided otherwise. Q is taken from the oscillator with Matern-3/2 noise. The outcome of the earlier rule is also stated in the paper.
