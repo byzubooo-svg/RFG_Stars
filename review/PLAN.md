@@ -32,3 +32,26 @@ The test is repeated with the three quadratic terms only, because ten regression
 
 ## Changes
 * 2026-12-24, bug fix: half of the simulations in B (those with Matern-5/2 noise) crashed because the approximate form of that kernel cannot be simulated without measurement noise. They are now drawn from the exact covariance and all of B is run again. Seven simulations of one star had been seen.
+
+# Internal review: additional tests, plan written before any fit (2026-12-27)
+
+Results are reported whatever they show. Priors and thresholds as above, periods free, red noise (Matern-3/2) in every model.
+
+## F. Richer coherent models
+The main comparison allows only two modes of constant amplitude. For the ten shells we add three coherent alternatives:
+* CA: both modes with a quadratic amplitude and phase envelope over the baseline (extra terms with prior width 0.125 mag);
+* CH: both modes with a second harmonic (0.125 mag);
+* C3: three modes of constant amplitude.
+Each is fitted twice. D is recomputed with the best of all coherent models against the better of O and O32. A shell keeps its verdict only if D <= -5 still holds.
+
+## G. Doublets hidden in strong noise
+The simulations in B have red noise no stronger than the main mode. Here its rms is 1 to 3 times the amplitude of the main mode (20 light curves for each of the seven shells in which beating is rejected). We count how often a doublet would pass the two criteria used for these shells together: D <= -5 and lnZ(O) - lnZ(noise) >= 5.
+
+## H. Is the oscillator an adequate description?
+One-step forecast errors of the preferred oscillator model (O or O32) at its median parameters, all bands together: variance, excess kurtosis, and correlation between successive errors, compared with 500 simulations of the same model on the same dates. An excess means that the model is incomplete even where it is the best of those compared.
+
+## I. Measurement errors of the Valparaiso photometry
+Found while preparing H: the archived tables give no error for single measurements, and our pipeline assigned 0.015 mag to every point. Hrivnak et al. (2022) quote 0.005-0.010 mag, and the night-to-night scatter agrees. The white-noise term could only add to 0.015 mag, never reduce it.
+* The assigned error becomes 0.005 mag, the lower end of the quoted range. The fitted jitter (0.001-0.2 mag per band) can raise it.
+* The complete current analysis is repeated for the ten Valparaiso shells: free-period fits, simulations (A, B), fits without the spline (C), drift (D), population model with its 40 simulated populations, nonlinearity test (both versions), second program, and F to H. In the simulations the added jitter is 0.006 mag, so the total is close to the real noise.
+* **The corrected errors replace the old ones as the main analysis whatever the outcome.** Every change of class or verdict is reported. The old values are kept in the repository.

@@ -8,7 +8,7 @@ Carlo with differential-evolution moves in place of nested sampling.
 
   python scripts/r6_independent.py <star> [particles]
 """
-import json, sys, time
+import json, os, sys, time
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 import numpy as np, pandas as pd, celerite2
@@ -25,7 +25,8 @@ def prepare(star):
     d = d[np.isfinite(d.mag) & (d.err > 0) & (d.err < 1)]; n = d.band.value_counts(); d = d[d.band.isin(n[n >= 25].index)]; T, Y, E, B = [], [], [], []
     names = sorted(d.band.unique(), key=lambda b: (b not in ("V", "zg"), -n[b]))
     for k, b in enumerate(names):
-        g = d[d.band == b].sort_values("t"); t, y, w = g.t.values, g.mag.values, 1 / g.err.values ** 2; new = np.r_[True, np.diff(t) >= 1e-4]; i = np.cumsum(new) - 1; W = np.bincount(i, w)
+        g = d[d.band == b].sort_values("t"); err = np.full(len(g), float(os.environ["VUO_ERR"])) if os.environ.get("VUO_ERR") and b in ("V", "Rc", "B") else g.err.values   # no errors are archived for this photometry
+        t, y, w = g.t.values, g.mag.values, 1 / err ** 2; new = np.r_[True, np.diff(t) >= 1e-4]; i = np.cumsum(new) - 1; W = np.bincount(i, w)
         t, y, e = np.bincount(i, t) / np.bincount(i), np.bincount(i, w * y) / W, W ** -.5
         if star in SPLINE: nk = max(1, int((t[-1] - t[0]) / 500) - 1); y = y - LSQUnivariateSpline(t, y, np.linspace(t[0], t[-1], nk + 2)[1:-1], w=1 / e, k=3)(t)
         else: x = t - t.mean(); y = y - np.polyval(np.polyfit(x, y, 1, w=1 / e), x)

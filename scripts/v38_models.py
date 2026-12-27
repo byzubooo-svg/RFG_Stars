@@ -293,4 +293,7 @@ def fit_gp_unguided(lc, model_name, p1_lo, p1_hi, nlive, dlogz, maxcall, rstate)
 def load_locked_lc(canon, detrend_mode):
     import pandas as pd
     raw_df = pd.read_parquet(DELIV_DIR / "prepared" / "cool_lcs" / f"{canon}.parquet")
-    return P37.clean_and_detrend(raw_df, mode=detrend_mode)
+    lc = P37.clean_and_detrend(raw_df, mode=detrend_mode)
+    if os.environ.get("VUO_ERR") and lc is not None:   # corrected error of the Valparaiso photometry (review/PLAN.md, I); the frozen pipeline assigned 0.015 mag
+        vuo = np.isin(np.asarray(lc["bands"])[lc["b_idx"]], ["V", "Rc", "B"]); lc["err"] = np.where(vuo, lc["err"] * float(os.environ["VUO_ERR"]) / 0.015, lc["err"])
+    return lc

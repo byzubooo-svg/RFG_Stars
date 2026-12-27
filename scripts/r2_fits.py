@@ -13,7 +13,7 @@ then per-band jitters and band scales.  kappa = 1/Q.
   python scripts/r2_fits.py mock  [--workers N]   (populations with known truth)
 Finished fits are skipped, so an interrupted run can be restarted.
 """
-import argparse, json, math, sys, time, warnings
+import argparse, json, math, os, sys, time, warnings
 from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 import numpy as np
@@ -96,7 +96,7 @@ def mock_lc(pop, c):
     k = terms.SHOTerm(sigma=sig, rho=P, Q=q) if osc else terms.Matern32Term(sigma=sig, rho=rho)
     gp = celerite2.GaussianProcess(k, mean=0.0); gp.compute(lc["t"], diag=np.full(len(lc["t"]), 1e-10))
     sb = np.ones(lc["n_bands"]); sb[1:] = 0.78
-    y = sb[lc["b_idx"]] * P37.draw_gp_sample(gp, len(lc["t"]), rng) + rng.normal(0, np.hypot(lc["err"], 0.01))
+    y = sb[lc["b_idx"]] * P37.draw_gp_sample(gp, len(lc["t"]), rng) + rng.normal(0, np.hypot(lc["err"], float(os.environ.get("SIM_JIT", 0.01))))
     return dict(lc, y=y), dict(osc=osc, Q=q, P=P, sigma=sig, rho=rho)
 
 

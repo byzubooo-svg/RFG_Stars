@@ -1,0 +1,66 @@
+name: Corrected errors
+on:
+  workflow_dispatch:
+    inputs:
+      only: {description: "run only jobs starting with this word", default: ""}
+permissions:
+  contents: read
+env:
+  OMP_NUM_THREADS: "1"
+  OPENBLAS_NUM_THREADS: "1"
+  MKL_NUM_THREADS: "1"
+  PYTHONHASHSEED: "0"
+  VUO_ERR: "0.005"
+  SIM_JIT: "0.006"
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: {jobs: "${{ steps.x.outputs.jobs }}"}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -q -r requirements.txt && python scripts/r5_review.py check && python scripts/r8_own_review.py check
+      - id: x
+        run: |
+          python - <<'P' >> "$GITHUB_OUTPUT"
+          import json
+          V = ["AFGL2688","IRAS04296+3429","IRAS05113+1347","IRAS05341+0852","IRAS07134+1005","IRAS19500-1709","IRAS22223+4327","IRAS22272+5435","IRAS23304+6147","IRASZ02229+6208"]
+          big = {"IRAS04296+3429","IRAS22223+4327","IRAS22272+5435","IRAS19500-1709"}; seven = [s for s in V if s not in ("IRAS05113+1347","IRAS05341+0852","IRASZ02229+6208")]; p = "python -u scripts/"
+          J = [("main " + s, f"{p}r5_review.py real {s} && {p}r8_own_review.py adequacy {s}") for s in V] + [("rich " + s, f"{p}r8_own_review.py rich {s}") for s in V] + [("chain " + s, f"{p}r9_errors.py {s}") for s in V]
+          J += [(f"calib {s} {k}of{4 if s in big else 1}", f"{p}r5_review.py calib {s} {k}/{4 if s in big else 1}") for s in V for k in range(4 if s in big else 1)] + [("hidden " + s, f"{p}r8_own_review.py hidden {s}") for s in seven]
+          J += [("nospline " + s, f"{p}r5_review.py nospline {s}") for s in ("IRAS19500-1709","IRAS05113+1347")] + [("drift " + s, f"{p}r5_review.py drift {s}") for s in V] + [(f"driftcal {k}of8", f"{p}r5_review.py driftcal {k}/8") for k in range(8)]
+          J += [(f"mock {k}of16", f"{p}r2_fits.py mock --workers 4 --shard {k}/16") for k in range(16)] + [("second " + s, f"{p}r6_independent.py {s} 2500") for s in V]
+          print("jobs=" + json.dumps([dict(name=a.replace(" ", "-"), cmd=c) for a, c in J if a.startswith("${{ inputs.only }}")]))
+          P
+  run:
+    needs: plan
+    name: ${{ matrix.j.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        j: ${{ fromJSON(needs.plan.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12", cache: pip}
+      - run: pip install -q -r requirements.txt && touch /tmp/start
+      - run: ${{ matrix.j.cmd }}
+      - run: mkdir -p out && find results review -type f -newer /tmp/start \( -name "*.json" -o -name "*.npz" \) -exec cp --parents {} out/ \;
+        if: always()
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: "part-${{ matrix.j.name }}", path: out/, retention-days: 30}
+  collect:
+    needs: run
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {pattern: "part-*", merge-multiple: true, path: all}
+      - run: find all -type f | sed 's|/[^/]*$||' | sort | uniq -c
+      - uses: actions/upload-artifact@v4
+        with: {name: ERRORS_RESULTS, path: all/, retention-days: 90}

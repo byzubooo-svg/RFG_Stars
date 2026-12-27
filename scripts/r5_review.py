@@ -161,7 +161,7 @@ def sim(s, kind, k):
     else:
         sg = lu(.02, .12); Q = lu(1, 8); sr = sg * lu(.25, 1) if (k // 2) % 2 == 0 else 0.0; f = draw(terms.SHOTerm(sigma=sg, rho=P, Q=Q), t, rng); tr |= dict(sigma=sg, Q=Q, srn=sr, rho=rho, noise=nk)
     if sr > 0: f = f + (draw(terms.Matern32Term(sigma=sr, rho=rho), t, rng) if nk == "M32" else draw52(sr, rho, t, rng))
-    sb = np.ones(lc["n_bands"]); sb[1:] = .78; return dict(lc, y=sb[lc["b_idx"]] * f + rng.normal(0, np.hypot(lc["err"], .015))), tr
+    sb = np.ones(lc["n_bands"]); sb[1:] = .78; return dict(lc, y=sb[lc["b_idx"]] * f + rng.normal(0, np.hypot(lc["err"], float(os.environ.get("SIM_JIT", .015))))), tr
 
 
 def _cal(a):
@@ -178,7 +178,7 @@ def _dcal(i):
     import pandas as pd
     s, q, p, r = DT[i]; rng = np.random.default_rng([54, i]); row = pd.read_csv(V.DELIV_DIR / "results" / "cool_sample_results.csv").set_index("canon").loc[s]; lc = lc_of(s); t = lc["t"]; dt = t - .5 * (t.min() + t.max()); P0 = float(row["p1"])
     pd_ = float(rng.uniform(-6, 6)) if p is None else p; tau = dt - .5 * (pd_ / 365.25) / P0 * dt * dt; o = np.argsort(tau); f = np.empty(len(t)); f[o] = draw(terms.SHOTerm(sigma=float(row["sigma_50"]), rho=P0, Q=q), tau[o], rng)
-    sb = np.ones(lc["n_bands"]); sb[1:] = .78; lc = dict(lc, y=sb[lc["b_idx"]] * f + rng.normal(0, np.hypot(lc["err"], .015))); lim = 2 * 365.25 * P0 / (t.max() - t.min())
+    sb = np.ones(lc["n_bands"]); sb[1:] = .78; lc = dict(lc, y=sb[lc["b_idx"]] * f + rng.normal(0, np.hypot(lc["err"], float(os.environ.get("SIM_JIT", .015))))); lim = 2 * 365.25 * P0 / (t.max() - t.min())
     x = summ("od", fit(lc, "od", *((40, 5., 10 ** 6) if FAST else (250, .3, 3 * 10 ** 6)), rng)); g = OUT / "driftcal" / f"{i}.json"; g.parent.mkdir(parents=True, exist_ok=True); g.write_text(json.dumps(x | dict(star=s, Qt=q, pdot=pd_, prior_draw=p is None, mono_limit=lim))); return i, s, q, round(pd_, 2), x["pct"][3]
 
 
