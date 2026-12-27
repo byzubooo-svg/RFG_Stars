@@ -30,6 +30,7 @@ jobs:
           J = [("main " + s, f"{p}r5_review.py real {s} && {p}r8_own_review.py adequacy {s}") for s in V] + [("rich " + s, f"{p}r8_own_review.py rich {s}") for s in V] + [("chain " + s, f"{p}r9_errors.py {s}") for s in V]
           J += [(f"calib {s} {k}of{4 if s in big else 1}", f"{p}r5_review.py calib {s} {k}/{4 if s in big else 1}") for s in V for k in range(4 if s in big else 1)] + [("hidden " + s, f"{p}r8_own_review.py hidden {s}") for s in seven]
           J += [("nospline " + s, f"{p}r5_review.py nospline {s}") for s in ("IRAS19500-1709","IRAS05113+1347")] + [("drift " + s, f"{p}r5_review.py drift {s}") for s in V] + [(f"driftcal {k}of8", f"{p}r5_review.py driftcal {k}/8") for k in range(8)]
+          J += [("ou " + s, f"{p}r5_review.py ou {s}") for s in V + ["IRAS20000+3239", "IRAS21289+5815"]]
           J += [(f"mock {k}of16", f"{p}r2_fits.py mock --workers 4 --shard {k}/16") for k in range(16)] + [("second " + s, f"{p}r6_independent.py {s} 2500") for s in V]
           print("jobs=" + json.dumps([dict(name=a.replace(" ", "-"), cmd=c) for a, c in J if a.startswith("${{ inputs.only }}")]))
           P

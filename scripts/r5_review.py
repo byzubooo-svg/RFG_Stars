@@ -225,6 +225,7 @@ if __name__ == "__main__":
     if p == "check": check()
     elif p == "quadprep": import r2_chaos as K; K.OUT = OUT / "quad"; K.OUT.mkdir(parents=True, exist_ok=True); K.roessler()
     elif p == "real": pool(_job, [("real", a, m, r) for m, k in (("c3", 2), ("c5", 2), ("o", 1), ("o3", 1), ("o5", 1), ("3", 1), ("5", 1)) for r in range(k)])
+    elif p == "ou": pool(_job, [("real", a, m, 0) for m in ("u", "uu", "33", "35")])
     elif p == "nospline": pool(_job, [(p, a, m, 0) for m in ("o", "o3", "o5", "ot", "o3t", "3", "5", "uu", "33", "35", "3t", "33t", "c3")])
     elif p == "calib": pool(_cal, sh([(a, "coh", k) for k in range(30)] + [(a, "osc", k) for k in range(15)], sys.argv[3]))
     elif p == "drift": pool(_job, [(p, a, m, 0) for m in ("od", "o")])
