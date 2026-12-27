@@ -72,3 +72,8 @@ Asked for by a reviewer. (1) A single coherent sinusoid with red noise was never
 * Models, periods free, same sampler settings as the main fits: single sinusoid with one or two noise terms (s3, s5, s33, s35), doublet with two noise terms (c33, c35), oscillator with two noise terms (o33, o35). Ten Valparaiso shells; every fit is run twice.
 * D_all = best coherent model of any kind (these, and the earlier c3, c5, CA, CH, C3) minus best oscillator model of any kind (o, o3, o5, o33, o35).
 * A shell keeps the verdict "beating rejected" only if D_all <= -5. The result is reported for all ten shells whatever it is, and the headline changes if a shell fails.
+
+## M. Follow-up of L (written after L had been seen, before these fits, 2026-12-27)
+L left the seven verdicts in place, but IRAS 22223+4327 passes with 6.2 only, and its Q is poorly bounded when two noise terms are allowed. A first estimate from stored percentiles suggested that the typical Q could be much higher with two noise terms.
+* M1: the oscillator with two noise terms (o33, o35) is refitted for the ten shells and the posterior samples are kept. The population fit is repeated with, for each star, the better of the two, and separately with the best oscillator of all (one or two terms). Both results are reported next to the present one, and the abstract must state the range if the medians differ by more than the 68% interval.
+* M2: 40 light curves with the dates of IRAS 22223+4327, with one (half) or two coherent modes, fast noise (0.006 mag, 1.1 d) and slow noise (0.038 mag, 22 d; half Matern-3/2, half Matern-5/2). D_all as in L is computed from s33, s35, c33, c35, o3, o5, o33, o35. If more than 2 of 40 give D_all <= -5, the verdict for this star is changed to inconclusive.

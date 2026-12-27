@@ -35,6 +35,7 @@ jobs:
           J += [("ou " + s, f"{p}r5_review.py ou {s}") for s in V + ["IRAS20000+3239", "IRAS21289+5815"]]
           J += [(f"mock {k}of16", f"{p}r2_fits.py mock --workers 4 --shard {k}/16") for k in range(16)] + [("second " + s, f"{p}r6_independent.py {s} 2500") for s in V]
           J += [("twonoise " + s, f"{p}r10_two_noise.py check && {p}r10_two_noise.py {s}") for s in V]
+          J += [("follow samples " + s, f"{p}r10_two_noise.py samples {s}") for s in V] + [(f"follow sim {k}of10", f"{p}r10_two_noise.py sim {k}/10") for k in range(10)]
           print("jobs=" + json.dumps([dict(name=a.replace(" ", "-"), cmd=c) for a, c in J if a.startswith("${{ inputs.only }}")]))
           P
   run:
