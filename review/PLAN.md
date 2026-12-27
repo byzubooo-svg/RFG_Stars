@@ -61,3 +61,8 @@ With the corrected errors the variance and correlation of the forecast errors ar
 
 ## Class definition with the corrected errors (written after the results of I had been seen)
 A single damped oscillator plus white noise is no longer the best oscillator model for most stars: they need a second, faster component. Comparing that single oscillator with two-component noise would set one component against two. Classes therefore compare the best oscillator model (alone, or with Matern-3/2 or Matern-5/2 noise) with the best of the six noise models: Oscillator if the difference is at least 5, Noise if at most -5, Undecided otherwise. Q is taken from the oscillator with Matern-3/2 noise. The outcome of the earlier rule is also stated in the paper.
+
+## K. Two tests completed with a fast-noise component (written before these fits, 2026-12-27)
+With the corrected errors the shells need a fast noise component (correlation time of days) next to the oscillation. Tests C and D did not contain one.
+* C, without the spline: slow variation, oscillation, and fast noise together. Oscillator with two Matern terms (3/2 + 3/2, 3/2 + 5/2, 3/2 + 3/2 + cubic trend) against three-component noise (three Matern-3/2; two Matern-3/2 and one Matern-5/2; two and three Matern-3/2 with a cubic trend). Verdict as before: the oscillation survives if the best oscillator model wins by at least 5 over the best noise model of any size.
+* D, drift: the drifting oscillator with a Matern-3/2 term, for the ten shells, and on the 300 simulated light curves, to which fast noise (0.010 mag, 2 d) is added.
